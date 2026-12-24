@@ -586,10 +586,25 @@
       );
     }
 
+    function hasScannerInCart() {
+      for (const [id, qty] of Object.entries(state.cart)) {
+        if (qty <= 0) continue;
+        const p = findProductById(id);
+        if (!p) continue;
+        const cat = String(p.category || '').trim().toLowerCase();
+        const isScannerCat = cat === 'автосканеры' || cat === 'автосканер';
+        if (isScannerCat) {
+          return true;
+        }
+      }
+      return false;
+    }
+
     function getUpsellProduct() {
       const upsellId = String(CONFIG.UPSELL_SKU || '').trim();
       if (!upsellId) return null;
       if ((state.cart[upsellId] || 0) > 0) return null;
+      if (!hasScannerInCart()) return null;
       return findProductById(upsellId);
     }
 
@@ -703,7 +718,7 @@
           throw new Error('В таблице пока нет заполненных строк с товарами');
         }
 
-        const headers = rows[0].map(h => String(h).trim().toLowerCase());
+        const headers = rows[0].map(h => String(h).replace(/^\uFEFF/, '').trim().toLowerCase());
         const idx = (name) => headers.indexOf(name);
 
         const iId = idx('id');
@@ -747,7 +762,7 @@
             id,
             name,
             brand: get(iBrand) || '100micron',
-            category: get(iCategory) || 'Автосканеры',
+            category: get(iCategory) || 'Другое',
             price,
             oldPrice: oldPrice > price ? oldPrice : 0,
             badge: get(iBadge),
